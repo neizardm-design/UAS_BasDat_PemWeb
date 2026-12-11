@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk - Kopi Nusantara</title>
+  <link rel="icon" type="image/png" href="../assets/logo.png?v=2" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/login.css" />
+</head>
+<body class="login-page">
+  <section class="login-hero" aria-label="Informasi Sistem">
+    <div class="hero-brand">
+      <span class="hero-brand-icon">
+        <img src="../assets/logo.png?v=2" alt="Logo Kopi Nusantara" width="42" height="42" />
+      </span>
+      <span>Kopi Nusantara</span>
+    </div>
+
+    <div class="hero-copy">
+      <span class="hero-kicker">Sistem Manajemen Coffee Shop</span>
+      <h1 class="hero-title">Kelola operasional kedai kopi dalam satu alur terpadu.</h1>
+      <p class="hero-desc">
+        Sistem manajemen kedai kopi terhubung ke database MySQL dengan pemisahan
+        hak akses dan alur kerja untuk Owner, Admin, dan Kasir.
+      </p>
+    </div>
+
+    <div class="hero-roles">
+      <div class="hero-role-item">
+        <strong>Owner</strong>
+        <span>Ringkasan bisnis, laporan keuangan &amp; cabang</span>
+      </div>
+      <div class="hero-role-item">
+        <strong>Admin</strong>
+        <span>Kelola menu, stok bahan &amp; akun staf</span>
+      </div>
+      <div class="hero-role-item">
+        <strong>Kasir</strong>
+        <span>Catat pesanan baru, antrean &amp; riwayat shift</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="login-panel">
+    <div class="login-card">
+      <div class="login-header">
+        <h2 class="login-title">Masuk ke Akun</h2>
+        <p class="login-subtitle">Masuk menggunakan akun karyawan yang terdaftar di database.</p>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <div id="loginError" class="login-error" role="alert"></div>
+
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            class="form-control"
+            placeholder="Masukkan username"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            class="form-control"
+            placeholder="Masukkan password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary login-submit">Masuk</button>
+      </form>
+
+      <section class="demo-box" aria-label="Akun Demo">
+        <p class="demo-title">Akun Demo Database (Klik untuk isi)</p>
+        <div class="demo-accounts">
+          <button type="button" class="demo-account-btn" data-username="owner" data-password="owner123">
+            <span class="demo-cred">
+              <strong>Owner Contoh</strong>
+              <small>owner / owner123</small>
+            </span>
+            <span class="role-badge owner">Owner</span>
+          </button>
+          <button type="button" class="demo-account-btn" data-username="admin" data-password="admin123">
+            <span class="demo-cred">
+              <strong>Admin Contoh</strong>
+              <small>admin / admin123</small>
+            </span>
+            <span class="role-badge admin">Admin</span>
+          </button>
+          <button type="button" class="demo-account-btn" data-username="kasir" data-password="kasir123">
+            <span class="demo-cred">
+              <strong>Kasir Contoh</strong>
+              <small>kasir / kasir123</small>
+            </span>
+            <span class="role-badge kasir">Kasir</span>
+          </button>
+        </div>
+      </section>
+    </div>
+    <a href="../index.html" class="login-back-link">&larr; Kembali ke Beranda</a>
+  </main>
+
+  <script src="../js/auth.js"></script>
+</body>
+</html>
