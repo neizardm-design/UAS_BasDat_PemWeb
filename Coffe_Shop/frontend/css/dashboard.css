@@ -86,11 +86,12 @@
 /* POS Menu Grid (Kasir) */
 .pos-menu-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
   gap: 14px;
 }
 
 .pos-item-card {
+  min-width: 0;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 16px;
@@ -126,15 +127,274 @@
 
 .pos-item-bottom {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.pos-item-bottom .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .pos-item-price {
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--accent);
+}
+
+.pos-price-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pos-price-old-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pos-price-old {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.pos-discount-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #fde8e1;
+  color: #b43c1e;
+}
+
+.pos-item-card.in-cart {
+  border-color: var(--accent);
+  background-color: #ffffff;
+}
+
+.pos-floating-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 40;
+  margin-top: 16px;
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 12px 30px rgba(44, 30, 22, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pos-floating-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pos-floating-info strong {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.pos-floating-info span {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pos-floating-save {
+  font-style: normal;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fde8e1;
+  color: #b43c1e;
+}
+
+.pos-floating-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.receipt-preview-box {
+  background: var(--bg-page);
+  border: 1px dashed #c8bdb0;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.cash-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cart-discount-row {
+  color: #b43c1e !important;
+  font-weight: 600;
+}
+
+.receipt-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 14, 10, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 999;
+}
+
+.receipt-modal {
+  width: 100%;
+  max-width: 390px;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.receipt-paper {
+  font-family: Consolas, "Courier New", monospace;
+  color: #1f1916;
+  font-size: 0.85rem;
+}
+
+.receipt-header {
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #c8bdb0;
+  margin-bottom: 10px;
+}
+
+.receipt-header h3 {
+  font-size: 1.05rem;
+  margin-bottom: 2px;
+}
+
+.receipt-header p {
+  font-size: 0.75rem;
+  color: #6b5e54;
+}
+
+.receipt-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #c8bdb0;
+  margin-bottom: 10px;
+  font-size: 0.78rem;
+}
+
+.receipt-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.receipt-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #c8bdb0;
+  margin-bottom: 10px;
+}
+
+.receipt-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.receipt-item-row div {
+  display: flex;
+  flex-direction: column;
+}
+
+.receipt-item-row small {
+  font-size: 0.74rem;
+  color: #6b5e54;
+}
+
+.receipt-item-old {
+  color: #b43c1e;
+}
+
+.receipt-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.receipt-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+}
+
+.receipt-discount {
+  color: #b43c1e;
+  font-weight: 700;
+}
+
+.receipt-grand {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #c8bdb0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.receipt-footer {
+  text-align: center;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #c8bdb0;
+  font-size: 0.76rem;
+  color: #6b5e54;
+}
+
+.receipt-saved-msg {
+  color: #2e6f40;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.receipt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media print {
+  body * { visibility: hidden; }
+  #receiptPrintable, #receiptPrintable * { visibility: visible; }
+  #receiptPrintable {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
 }
 
 /* Cart List (Kasir) */

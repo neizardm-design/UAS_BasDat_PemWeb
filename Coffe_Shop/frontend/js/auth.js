@@ -122,6 +122,12 @@ async function initLoginPage() {
     }
   }
 
+  const demoBox = document.querySelector(".demo-box");
+  const isLocalHost = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+  if (demoBox && !isLocalHost) {
+    demoBox.remove();
+  }
+
   demoButtons.forEach((button) => {
     button.addEventListener("click", () => {
       usernameInput.value = button.dataset.username || "";

@@ -26,7 +26,13 @@ if ($method === 'POST') {
     ];
     $paymentMethod = $paymentMap[$paymentInput] ?? 'qris';
 
-    $taxRate = (int) ($pdo->query('SELECT tarif_pajak FROM pengaturan_toko WHERE id = 1')->fetchColumn() ?: 0);
+    $storeRow = $pdo->query('SELECT nama_kedai, alamat, tarif_pajak, jam_operasional FROM pengaturan_toko WHERE id = 1')->fetch() ?: [
+        'nama_kedai' => 'Kopi Nusantara',
+        'alamat' => 'Jl. Senopati No. 45, Jakarta Selatan',
+        'tarif_pajak' => 10,
+        'jam_operasional' => '08:00 - 22:00 WIB',
+    ];
+    $taxRate = (int) ($storeRow['tarif_pajak'] ?? 0);
 
     $pdo->beginTransaction();
     try {
@@ -45,9 +51,10 @@ if ($method === 'POST') {
             }
         }
 
-        $prodStmt = $pdo->prepare('SELECT id_produk, nama_produk, harga, status FROM produk WHERE id_produk = ?');
+        $prodStmt = $pdo->prepare('SELECT id_produk, nama_produk, harga, harga_asli, status FROM produk WHERE id_produk = ?');
         $resolvedItems = [];
         $subtotalAll = 0;
+        $originalSubtotalAll = 0;
 
         foreach ($items as $item) {
             $prodId = (int) ($item['id'] ?? 0);
@@ -64,13 +71,25 @@ if ($method === 'POST') {
                 throw new RuntimeException("Menu \"{$prod['nama_produk']}\" sedang habis.");
             }
             $unitPrice = (int) $prod['harga'];
+            $origUnitPrice = ($prod['harga_asli'] !== null && (int) $prod['harga_asli'] > $unitPrice)
+                ? (int) $prod['harga_asli']
+                : $unitPrice;
+            $itemDiscountPercent = $origUnitPrice > $unitPrice
+                ? (int) round((($origUnitPrice - $unitPrice) / $origUnitPrice) * 100)
+                : 0;
             $lineSubtotal = $unitPrice * $qty;
+            $lineOriginalSubtotal = $origUnitPrice * $qty;
             $subtotalAll += $lineSubtotal;
+            $originalSubtotalAll += $lineOriginalSubtotal;
             $resolvedItems[] = [
                 'id_produk' => $prodId,
+                'name' => $prod['nama_produk'],
                 'jumlah' => $qty,
                 'harga_satuan' => $unitPrice,
+                'harga_asli' => $origUnitPrice,
+                'discount_percent' => $itemDiscountPercent,
                 'subtotal' => $lineSubtotal,
+                'original_subtotal' => $lineOriginalSubtotal,
             ];
         }
 
@@ -108,12 +127,44 @@ if ($method === 'POST') {
 
         $pdo->commit();
         $code = 'ORD-' . str_pad((string) $orderId, 3, '0', STR_PAD_LEFT);
+        $discountAmount = max(0, $originalSubtotalAll - $subtotalAll);
+        $overallDiscountPercent = ($originalSubtotalAll > 0 && $discountAmount > 0)
+            ? (int) round(($discountAmount / $originalSubtotalAll) * 100)
+            : 0;
+        $paymentLabels = ['tunai' => 'Tunai', 'qris' => 'QRIS', 'transfer' => 'Transfer'];
+
         jsonResponse([
             'success' => true,
             'id' => $orderId,
             'code' => $code,
             'total' => $grandTotal,
             'message' => "Pesanan $code berhasil masuk ke antrean Diproses.",
+            'receipt' => [
+                'code' => $code,
+                'storeName' => $storeRow['nama_kedai'],
+                'storeAddress' => $storeRow['alamat'],
+                'dateTime' => date('d/m/Y H:i'),
+                'cashier' => $user['name'],
+                'customer' => $customerName !== '' ? $customerName : 'Pelanggan Umum',
+                'orderType' => $orderType,
+                'paymentMethod' => $paymentLabels[$paymentMethod] ?? strtoupper($paymentMethod),
+                'items' => array_map(static fn($ri) => [
+                    'name' => $ri['name'],
+                    'qty' => $ri['jumlah'],
+                    'unitPrice' => $ri['harga_satuan'],
+                    'originalUnitPrice' => $ri['harga_asli'],
+                    'discountPercent' => $ri['discount_percent'],
+                    'subtotal' => $ri['subtotal'],
+                    'originalSubtotal' => $ri['original_subtotal'],
+                ], $resolvedItems),
+                'originalSubtotal' => $originalSubtotalAll,
+                'discountAmount' => $discountAmount,
+                'discountPercent' => $overallDiscountPercent,
+                'subtotal' => $subtotalAll,
+                'taxRate' => $taxRate,
+                'taxAmount' => $taxAmount,
+                'grandTotal' => $grandTotal,
+            ],
         ], 201);
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {

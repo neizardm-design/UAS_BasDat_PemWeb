@@ -24,6 +24,7 @@ $menuSql = "
         k.nama_kategori,
         p.nama_produk,
         p.harga,
+        p.harga_asli,
         p.status,
         p.catatan,
         p.gambar,
@@ -33,7 +34,7 @@ $menuSql = "
     INNER JOIN kategori k ON k.id_kategori = p.id_kategori
     LEFT JOIN resep r ON r.id_produk = p.id_produk
     LEFT JOIN bahan_baku b ON b.id_bahan = r.id_bahan
-    GROUP BY p.id_produk, p.id_kategori, k.nama_kategori, p.nama_produk, p.harga, p.status, p.catatan, p.gambar
+    GROUP BY p.id_produk, p.id_kategori, k.nama_kategori, p.nama_produk, p.harga, p.harga_asli, p.status, p.catatan, p.gambar
     ORDER BY p.id_produk ASC
 ";
 $menus = array_map(static function ($row) {
@@ -48,12 +49,20 @@ $menus = array_map(static function ($row) {
         $statusLabel = 'Tersedia';
     }
 
+    $price = (int) $row['harga'];
+    $origPrice = $row['harga_asli'] !== null ? (int) $row['harga_asli'] : null;
+    $discountPercent = ($origPrice !== null && $origPrice > $price)
+        ? (int) round((($origPrice - $price) / $origPrice) * 100)
+        : 0;
+
     return [
         'id' => (int) $row['id_produk'],
         'categoryId' => (int) $row['id_kategori'],
         'category' => $row['nama_kategori'],
         'name' => $row['nama_produk'],
-        'price' => (int) $row['harga'],
+        'price' => $price,
+        'originalPrice' => $origPrice,
+        'discountPercent' => $discountPercent,
         'dbStatus' => $row['status'],
         'statusLabel' => $statusLabel,
         'hasRecipe' => $hasRecipe,

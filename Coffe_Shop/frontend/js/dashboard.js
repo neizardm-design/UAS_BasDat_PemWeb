@@ -25,6 +25,7 @@ const appState = {
   },
   posCart: [],
   posCategory: "Semua",
+  posStep: "menu",
   activeMenu: null,
   currentUser: null
 };
@@ -199,134 +200,216 @@ function renderKasirPos(root) {
       (appState.posCategory === "Semua" || m.category === appState.posCategory)
   );
 
+  if (appState.posCart.length === 0) {
+    appState.posStep = "menu";
+  }
+
   const subtotal = appState.posCart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const originalSubtotal = appState.posCart.reduce(
+    (sum, item) => sum + (item.originalPrice && item.originalPrice > item.price ? item.originalPrice : item.price) * item.qty,
+    0
+  );
+  const discountAmount = Math.max(0, originalSubtotal - subtotal);
+  const discountPercent = originalSubtotal > 0 && discountAmount > 0 ? Math.round((discountAmount / originalSubtotal) * 100) : 0;
   const tax = Math.round(subtotal * (appState.storeSettings.taxRate / 100));
   const grandTotal = subtotal + tax;
+  const totalQty = appState.posCart.reduce((sum, item) => sum + item.qty, 0);
 
-  root.innerHTML = `
-    <div class="content-grid">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Daftar Menu Coffee Shop</h2>
-            <p class="card-subtitle">Klik tombol tambah untuk memasukkan item ke keranjang pesanan</p>
+  if (appState.posStep === "menu") {
+    root.innerHTML = `
+      <div class="content-single">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Daftar Menu Coffee Shop</h2>
+              <p class="card-subtitle">Pilih satu atau beberapa menu terlebih dahulu, lalu lanjut ke pembayaran</p>
+            </div>
+            <div class="filter-bar">
+              ${categories
+                .map(
+                  (cat) =>
+                    `<button type="button" class="filter-pill${
+                      appState.posCategory === cat ? " active" : ""
+                    }" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+                )
+                .join("")}
+            </div>
           </div>
-          <div class="filter-bar">
-            ${categories
-              .map(
-                (cat) =>
-                  `<button type="button" class="filter-pill${
-                    appState.posCategory === cat ? " active" : ""
-                  }" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
-              )
-              .join("")}
+
+          <div id="posFeedback" class="feedback-banner" role="status"></div>
+
+          <div class="pos-menu-grid">
+            ${
+              visibleMenus.length === 0
+                ? `<p style="color:var(--text-secondary);">Tidak ada menu tersedia pada kategori ini.</p>`
+                : visibleMenus
+                    .map((item) => {
+                      const inCart = appState.posCart.find((c) => c.id === item.id);
+                      return `
+                        <div class="pos-item-card${inCart ? " in-cart" : ""}">
+                          <div>
+                            <div class="pos-item-cat">${escapeHtml(item.category)}</div>
+                            <div class="pos-item-name">${escapeHtml(item.name)}</div>
+                          </div>
+                          <div class="pos-item-bottom">
+                            <div class="pos-price-wrap">
+                              ${
+                                item.originalPrice && item.originalPrice > item.price
+                                  ? `<div class="pos-price-old-row"><span class="pos-price-old">${formatRupiah(item.originalPrice)}</span><span class="pos-discount-pill">-${item.discountPercent || Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)}%</span></div>`
+                                  : ""
+                              }
+                              <span class="pos-item-price">${formatRupiah(item.price)}</span>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" data-add-menu="${item.id}">
+                              <span class="icon">${getIcon("plus")}</span>
+                              <span>${inCart ? `Tambah (${inCart.qty})` : "Tambah"}</span>
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join("")
+            }
           </div>
         </div>
 
-        <div class="pos-menu-grid">
-          ${
-            visibleMenus.length === 0
-              ? `<p style="color:var(--text-secondary);">Tidak ada menu tersedia pada kategori ini.</p>`
-              : visibleMenus
-                  .map(
-                    (item) => `
-              <div class="pos-item-card">
-                <div>
-                  <div class="pos-item-cat">${escapeHtml(item.category)}</div>
-                  <div class="pos-item-name">${escapeHtml(item.name)}</div>
+        ${
+          totalQty > 0
+            ? `
+              <div class="pos-floating-bar">
+                <div class="pos-floating-info">
+                  <strong>${totalQty} item dipilih</strong>
+                  <span>
+                    Total + Pajak (${appState.storeSettings.taxRate}%):
+                    <b>${formatRupiah(grandTotal)}</b>
+                    ${discountAmount > 0 ? `<em class="pos-floating-save">Hemat ${formatRupiah(discountAmount)} (${discountPercent}%)</em>` : ""}
+                  </span>
                 </div>
-                <div class="pos-item-bottom">
-                  <span class="pos-item-price">${formatRupiah(item.price)}</span>
-                  <button type="button" class="btn btn-primary btn-sm" data-add-menu="${item.id}">
-                    <span class="icon">${getIcon("plus")}</span>
-                    <span>Tambah</span>
+                <div class="pos-floating-actions">
+                  <button type="button" id="clearCartBtn" class="btn btn-outline btn-sm">Kosongkan</button>
+                  <button type="button" id="goToCheckoutBtn" class="btn btn-primary">
+                    Lanjut ke Pembayaran (${formatRupiah(grandTotal)}) &rarr;
                   </button>
                 </div>
               </div>
             `
-                  )
-                  .join("")
-          }
-        </div>
+            : ""
+        }
       </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Keranjang &amp; Pembayaran</h2>
-            <p class="card-subtitle">Transaksi langsung tersimpan ke database MySQL</p>
+    `;
+  } else {
+    root.innerHTML = `
+      <div class="content-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Keranjang &amp; Pembayaran</h2>
+              <p class="card-subtitle">Periksa kembali pesanan pelanggan sebelum memproses pembayaran</p>
+            </div>
+            <button type="button" id="backToMenuBtn" class="btn btn-outline btn-sm">
+              &larr; Tambah Menu Lagi
+            </button>
           </div>
-        </div>
 
-        <div id="posFeedback" class="feedback-banner" role="status"></div>
+          <div id="posFeedback" class="feedback-banner" role="status"></div>
 
-        <div class="cart-list">
-          ${
-            appState.posCart.length === 0
-              ? `<div class="cart-empty">Belum ada item di keranjang. Pilih menu di sebelah kiri.</div>`
-              : appState.posCart
-                  .map(
-                    (c) => `
-                    <div class="cart-row">
-                      <div class="cart-row-info">
-                        <strong>${escapeHtml(c.name)}</strong>
-                        <span>${formatRupiah(c.price)} x ${c.qty} = ${formatRupiah(c.price * c.qty)}</span>
-                      </div>
-                      <div class="qty-control">
-                        <button type="button" class="qty-btn" data-qty-dec="${c.id}">-</button>
-                        <span>${c.qty}</span>
-                        <button type="button" class="qty-btn" data-qty-inc="${c.id}">+</button>
-                      </div>
+          <div class="cart-list">
+            ${appState.posCart
+              .map(
+                (c) => `
+                  <div class="cart-row">
+                    <div class="cart-row-info">
+                      <strong>${escapeHtml(c.name)}</strong>
+                      <span>${formatRupiah(c.price)} x ${c.qty} = ${formatRupiah(c.price * c.qty)}</span>
                     </div>
-                  `
-                  )
-                  .join("")
-          }
+                    <div class="qty-control">
+                      <button type="button" class="qty-btn" data-qty-dec="${c.id}">-</button>
+                      <span>${c.qty}</span>
+                      <button type="button" class="qty-btn" data-qty-inc="${c.id}">+</button>
+                    </div>
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+
+          <div class="cart-summary">
+            ${
+              discountAmount > 0
+                ? `
+                  <div class="cart-summary-row">
+                    <span>Harga Normal</span>
+                    <span class="pos-price-old">${formatRupiah(originalSubtotal)}</span>
+                  </div>
+                  <div class="cart-summary-row cart-discount-row">
+                    <span>Potongan Paket (${discountPercent}%)</span>
+                    <span>-${formatRupiah(discountAmount)}</span>
+                  </div>
+                `
+                : ""
+            }
+            <div class="cart-summary-row">
+              <span>Subtotal</span>
+              <span>${formatRupiah(subtotal)}</span>
+            </div>
+            <div class="cart-summary-row">
+              <span>Pajak (${appState.storeSettings.taxRate}%)</span>
+              <span>${formatRupiah(tax)}</span>
+            </div>
+            <div class="cart-summary-total">
+              <span>Total Bayar</span>
+              <span>${formatRupiah(grandTotal)}</span>
+            </div>
+          </div>
+
+          <form id="posCheckoutForm" class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="customerName">Nama Pelanggan</label>
+              <input id="customerName" type="text" class="form-control" placeholder="Contoh: Budi" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="orderType">Tipe Pesanan</label>
+              <select id="orderType" class="form-control">
+                <option value="Dine-in">Dine-in</option>
+                <option value="Takeaway">Takeaway</option>
+              </select>
+            </div>
+            <div class="form-group full-width">
+              <label class="form-label" for="paymentMethod">Metode Pembayaran</label>
+              <select id="paymentMethod" class="form-control">
+                <option value="qris">QRIS</option>
+                <option value="tunai">Tunai</option>
+                <option value="transfer">Transfer / Debit</option>
+              </select>
+            </div>
+            <div id="cashCalculatorBox" class="form-group full-width" style="display:none;">
+              <label class="form-label" for="cashReceived">Uang Diterima (Tunai)</label>
+              <input id="cashReceived" type="number" min="0" step="500" class="form-control" placeholder="Masukkan nominal uang tunai" />
+              <div class="cash-quick-pills">
+                <button type="button" class="filter-pill" data-cash-preset="${grandTotal}">Uang Pas</button>
+                <button type="button" class="filter-pill" data-cash-preset="50000">Rp 50.000</button>
+                <button type="button" class="filter-pill" data-cash-preset="100000">Rp 100.000</button>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" id="clearCartBtn" class="btn btn-outline">Kosongkan</button>
+              <button type="submit" class="btn btn-primary">Proses Pembayaran</button>
+            </div>
+          </form>
         </div>
 
-        <div class="cart-summary">
-          <div class="cart-summary-row">
-            <span>Subtotal</span>
-            <span>${formatRupiah(subtotal)}</span>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Preview Struk Pembayaran</h2>
+              <p class="card-subtitle">Tampilan struk otomatis menyesuaikan data pesanan</p>
+            </div>
           </div>
-          <div class="cart-summary-row">
-            <span>Pajak (${appState.storeSettings.taxRate}%)</span>
-            <span>${formatRupiah(tax)}</span>
-          </div>
-          <div class="cart-summary-total">
-            <span>Total Bayar</span>
-            <span>${formatRupiah(grandTotal)}</span>
-          </div>
+          <div id="liveReceiptPreview" class="receipt-paper receipt-preview-box"></div>
         </div>
-
-        <form id="posCheckoutForm" class="form-grid">
-          <div class="form-group">
-            <label class="form-label" for="customerName">Nama Pelanggan</label>
-            <input id="customerName" type="text" class="form-control" placeholder="Contoh: Budi" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="orderType">Tipe Pesanan</label>
-            <select id="orderType" class="form-control">
-              <option value="Dine-in">Dine-in</option>
-              <option value="Takeaway">Takeaway</option>
-            </select>
-          </div>
-          <div class="form-group full-width">
-            <label class="form-label" for="paymentMethod">Metode Pembayaran</label>
-            <select id="paymentMethod" class="form-control">
-              <option value="qris">QRIS</option>
-              <option value="tunai">Tunai</option>
-              <option value="transfer">Transfer / Debit</option>
-            </select>
-          </div>
-          <div class="form-actions">
-            <button type="button" id="clearCartBtn" class="btn btn-outline">Kosongkan</button>
-            <button type="submit" class="btn btn-primary">Proses Pembayaran</button>
-          </div>
-        </form>
       </div>
-    </div>
-  `;
+    `;
+  }
 
   root.querySelectorAll("[data-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -344,7 +427,14 @@ function renderKasirPos(root) {
       if (existing) {
         existing.qty += 1;
       } else {
-        appState.posCart.push({ id: menu.id, name: menu.name, price: menu.price, qty: 1 });
+        appState.posCart.push({
+          id: menu.id,
+          name: menu.name,
+          price: menu.price,
+          originalPrice: menu.originalPrice || null,
+          discountPercent: menu.discountPercent || 0,
+          qty: 1
+        });
       }
       renderKasirPos(root);
     });
@@ -375,21 +465,154 @@ function renderKasirPos(root) {
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
       appState.posCart = [];
+      appState.posStep = "menu";
+      renderKasirPos(root);
+    });
+  }
+
+  const goCheckoutBtn = document.getElementById("goToCheckoutBtn");
+  if (goCheckoutBtn) {
+    goCheckoutBtn.addEventListener("click", () => {
+      appState.posStep = "checkout";
+      renderKasirPos(root);
+    });
+  }
+
+  const backToMenuBtn = document.getElementById("backToMenuBtn");
+  if (backToMenuBtn) {
+    backToMenuBtn.addEventListener("click", () => {
+      appState.posStep = "menu";
       renderKasirPos(root);
     });
   }
 
   const checkoutForm = document.getElementById("posCheckoutForm");
   if (checkoutForm) {
+    const customerInput = document.getElementById("customerName");
+    const orderTypeSelect = document.getElementById("orderType");
+    const paymentSelect = document.getElementById("paymentMethod");
+    const cashBox = document.getElementById("cashCalculatorBox");
+    const cashInput = document.getElementById("cashReceived");
+    const previewBox = document.getElementById("liveReceiptPreview");
+
+    const updateLivePreview = () => {
+      if (!previewBox) return;
+      const cust = (customerInput?.value || "").trim() || "Pelanggan Umum";
+      const oType = orderTypeSelect?.value || "Dine-in";
+      const payVal = paymentSelect?.value || "qris";
+      const payLabel = payVal === "tunai" ? "Tunai" : payVal === "transfer" ? "Transfer / Debit" : "QRIS";
+      const isCash = payVal === "tunai";
+      if (cashBox) cashBox.style.display = isCash ? "" : "none";
+
+      const cashPaid = isCash ? Math.max(0, Number(cashInput?.value || 0)) : 0;
+      const change = isCash && cashPaid >= grandTotal ? cashPaid - grandTotal : 0;
+      const cashShort = isCash && cashPaid > 0 && cashPaid < grandTotal;
+
+      previewBox.innerHTML = `
+        <div class="receipt-header">
+          <h3>${escapeHtml(appState.storeSettings.storeName)}</h3>
+          <p>${escapeHtml(appState.storeSettings.address)}</p>
+        </div>
+        <div class="receipt-meta">
+          <div><span>Kasir</span><span>${escapeHtml(appState.currentUser?.name || "Kasir")}</span></div>
+          <div><span>Pelanggan</span><span>${escapeHtml(cust)} (${escapeHtml(oType)})</span></div>
+          <div><span>Pembayaran</span><strong>${escapeHtml(payLabel)}</strong></div>
+        </div>
+        <div class="receipt-items">
+          ${appState.posCart
+            .map((c) => {
+              const hasDisc = c.originalPrice && c.originalPrice > c.price;
+              const pct = hasDisc ? c.discountPercent || Math.round(((c.originalPrice - c.price) / c.originalPrice) * 100) : 0;
+              return `
+                <div class="receipt-item-row">
+                  <div>
+                    <strong>${escapeHtml(c.name)}</strong>
+                    <small>${c.qty} x ${formatRupiah(c.price)}${
+                      hasDisc ? ` <span class="receipt-item-old">(${formatRupiah(c.originalPrice)} -${pct}%)</span>` : ""
+                    }</small>
+                  </div>
+                  <span>${formatRupiah(c.price * c.qty)}</span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+        <div class="receipt-totals">
+          ${
+            discountAmount > 0
+              ? `
+                <div class="receipt-total-row">
+                  <span>Harga Normal</span>
+                  <span class="pos-price-old">${formatRupiah(originalSubtotal)}</span>
+                </div>
+                <div class="receipt-total-row receipt-discount">
+                  <span>Potongan Diskon (${discountPercent}%)</span>
+                  <span>-${formatRupiah(discountAmount)}</span>
+                </div>
+              `
+              : ""
+          }
+          <div class="receipt-total-row">
+            <span>Subtotal</span>
+            <span>${formatRupiah(subtotal)}</span>
+          </div>
+          <div class="receipt-total-row">
+            <span>Pajak (${appState.storeSettings.taxRate}%)</span>
+            <span>${formatRupiah(tax)}</span>
+          </div>
+          <div class="receipt-total-row receipt-grand">
+            <span>Total Bayar</span>
+            <span>${formatRupiah(grandTotal)}</span>
+          </div>
+          ${
+            isCash && cashPaid > 0
+              ? `
+                <div class="receipt-total-row" style="margin-top:4px;">
+                  <span>Uang Tunai</span>
+                  <span>${formatRupiah(cashPaid)}</span>
+                </div>
+                <div class="receipt-total-row" style="font-weight:700;color:${cashShort ? "#b43c1e" : "#2e6f40"};">
+                  <span>${cashShort ? "Kurang Bayar" : "Kembalian"}</span>
+                  <span>${formatRupiah(cashShort ? grandTotal - cashPaid : change)}</span>
+                </div>
+              `
+              : ""
+          }
+        </div>
+      `;
+    };
+
+    [customerInput, orderTypeSelect, paymentSelect, cashInput].forEach((el) => {
+      if (el) el.addEventListener("input", updateLivePreview);
+      if (el) el.addEventListener("change", updateLivePreview);
+    });
+
+    root.querySelectorAll("[data-cash-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (cashInput) {
+          cashInput.value = btn.dataset.cashPreset;
+          updateLivePreview();
+        }
+      });
+    });
+
+    updateLivePreview();
+
     checkoutForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (appState.posCart.length === 0) {
         showBanner("posFeedback", "Keranjang masih kosong. Pilih minimal satu menu.");
         return;
       }
-      const customer = document.getElementById("customerName").value.trim() || "Pelanggan Umum";
-      const type = document.getElementById("orderType").value;
-      const payment = document.getElementById("paymentMethod").value;
+      const customer = customerInput.value.trim() || "Pelanggan Umum";
+      const type = orderTypeSelect.value;
+      const payment = paymentSelect.value;
+      const cashPaid = payment === "tunai" ? Number(cashInput?.value || 0) : 0;
+
+      if (payment === "tunai" && cashPaid > 0 && cashPaid < grandTotal) {
+        showBanner("posFeedback", `Uang tunai kurang ${formatRupiah(grandTotal - cashPaid)}.`);
+        return;
+      }
 
       const submitBtn = checkoutForm.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
@@ -405,7 +628,15 @@ function renderKasirPos(root) {
           }
         });
         appState.posCart = [];
+        appState.posStep = "menu";
         await reloadAndRefreshView("posFeedback", res.message);
+        if (res.receipt) {
+          if (payment === "tunai" && cashPaid >= grandTotal) {
+            res.receipt.cashPaid = cashPaid;
+            res.receipt.changeAmount = cashPaid - grandTotal;
+          }
+          showReceiptModal(res.receipt);
+        }
       } catch (err) {
         showBanner("posFeedback", err.message || "Gagal memproses pesanan.");
       } finally {
@@ -413,6 +644,112 @@ function renderKasirPos(root) {
       }
     });
   }
+}
+
+function showReceiptModal(receipt) {
+  const existing = document.getElementById("receiptModalOverlay");
+  if (existing) existing.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "receiptModalOverlay";
+  overlay.className = "receipt-modal-overlay";
+  overlay.innerHTML = `
+    <div class="receipt-modal" role="dialog" aria-modal="true" aria-label="Struk Pembayaran">
+      <div class="receipt-paper" id="receiptPrintable">
+        <div class="receipt-header">
+          <h3>${escapeHtml(receipt.storeName)}</h3>
+          <p>${escapeHtml(receipt.storeAddress)}</p>
+        </div>
+        <div class="receipt-meta">
+          <div><span>No. Order</span><strong>${escapeHtml(receipt.code)}</strong></div>
+          <div><span>Tanggal</span><span>${escapeHtml(receipt.dateTime)}</span></div>
+          <div><span>Kasir</span><span>${escapeHtml(receipt.cashier)}</span></div>
+          <div><span>Pelanggan</span><span>${escapeHtml(receipt.customer)} (${escapeHtml(receipt.orderType)})</span></div>
+          <div><span>Pembayaran</span><span>${escapeHtml(receipt.paymentMethod)}</span></div>
+        </div>
+        <div class="receipt-items">
+          ${receipt.items
+            .map(
+              (it) => `
+              <div class="receipt-item-row">
+                <div>
+                  <strong>${escapeHtml(it.name)}</strong>
+                  <small>${it.qty} x ${formatRupiah(it.unitPrice)}${
+                    it.discountPercent > 0
+                      ? ` <span class="receipt-item-old">(${formatRupiah(it.originalUnitPrice)} -${it.discountPercent}%)</span>`
+                      : ""
+                  }</small>
+                </div>
+                <span>${formatRupiah(it.subtotal)}</span>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+        <div class="receipt-totals">
+          ${
+            receipt.discountAmount > 0
+              ? `
+                <div class="receipt-total-row">
+                  <span>Harga Normal</span>
+                  <span class="pos-price-old">${formatRupiah(receipt.originalSubtotal)}</span>
+                </div>
+                <div class="receipt-total-row receipt-discount">
+                  <span>Potongan Diskon (${receipt.discountPercent}%)</span>
+                  <span>-${formatRupiah(receipt.discountAmount)}</span>
+                </div>
+              `
+              : ""
+          }
+          <div class="receipt-total-row">
+            <span>Subtotal</span>
+            <span>${formatRupiah(receipt.subtotal)}</span>
+          </div>
+          <div class="receipt-total-row">
+            <span>Pajak (${receipt.taxRate}%)</span>
+            <span>${formatRupiah(receipt.taxAmount)}</span>
+          </div>
+          <div class="receipt-total-row receipt-grand">
+            <span>Total Bayar</span>
+            <span>${formatRupiah(receipt.grandTotal)}</span>
+          </div>
+          ${
+            receipt.cashPaid > 0
+              ? `
+                <div class="receipt-total-row" style="margin-top:4px;">
+                  <span>Uang Tunai</span>
+                  <span>${formatRupiah(receipt.cashPaid)}</span>
+                </div>
+                <div class="receipt-total-row" style="font-weight:700;color:#2e6f40;">
+                  <span>Kembalian</span>
+                  <span>${formatRupiah(receipt.changeAmount || 0)}</span>
+                </div>
+              `
+              : ""
+          }
+        </div>
+        <div class="receipt-footer">
+          ${
+            receipt.discountAmount > 0
+              ? `<p class="receipt-saved-msg">Anda hemat ${formatRupiah(receipt.discountAmount)} (${receipt.discountPercent}%) dari harga normal!</p>`
+              : ""
+          }
+          <p>Terima kasih telah berkunjung!</p>
+        </div>
+      </div>
+      <div class="receipt-actions">
+        <button type="button" class="btn btn-outline" id="closeReceiptBtn">Tutup</button>
+        <button type="button" class="btn btn-primary" id="printReceiptBtn">Cetak Struk</button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  document.getElementById("closeReceiptBtn").addEventListener("click", () => overlay.remove());
+  document.getElementById("printReceiptBtn").addEventListener("click", () => window.print());
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) overlay.remove();
+  });
 }
 
 function renderOrdersTable(root, onlyActive) {

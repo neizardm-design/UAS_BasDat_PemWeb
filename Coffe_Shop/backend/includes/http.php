@@ -1,12 +1,30 @@
 <?php
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+
+set_exception_handler(static function (Throwable $e): void {
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+    }
+    echo json_encode([
+        'success' => false,
+        'message' => 'Terjadi kesalahan server: ' . $e->getMessage(),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+});
+
 function startAppSession(): void
 {
     if (session_status() === PHP_SESSION_NONE) {
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
+            'secure' => $isHttps,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

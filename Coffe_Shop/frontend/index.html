@@ -180,8 +180,8 @@
           <div class="outlet-card">
             <div>
               <span class="outlet-tag">Flagship Outlet</span>
-              <h3 style="font-size: 1.55rem; font-weight: 800; margin: 14px 0 8px;">Kopi Nusantara — Senopati</h3>
-              <p style="color: var(--lc-muted); font-size: 0.95rem;">
+              <h3 id="outletTitle" style="font-size: 1.55rem; font-weight: 800; margin: 14px 0 8px;">Kopi Nusantara — Senopati</h3>
+              <p id="outletAddressDesc" style="color: var(--lc-muted); font-size: 0.95rem;">
                 Jl. Senopati No. 45, Jakarta Selatan. Dilengkapi area indoor ber-AC, Wi-Fi cepat, dan sudut nyaman untuk
                 bekerja maupun bertemu rekan.
               </p>
@@ -190,7 +190,7 @@
             <div class="outlet-meta">
               <div>
                 <strong>Jam Operasional</strong>
-                <span>08:00 – 22:00 WIB</span>
+                <span id="outletOpenHoursText">08:00 – 22:00 WIB</span>
               </div>
               <div>
                 <strong>Layanan</strong>
@@ -208,6 +208,7 @@
 
             <div style="display: flex; flex-wrap: wrap; gap: 12px;">
               <a href="#menu" class="btn-pill btn-pill-dark">Jelajahi Menu</a>
+              <a id="outletMapBtn" href="https://www.google.com/maps/search/?api=1&query=Jl.+Senopati+No.+45,+Jakarta+Selatan" target="_blank" rel="noopener noreferrer" class="btn-pill btn-pill-outline">Buka di Google Maps</a>
             </div>
           </div>
 
@@ -233,6 +234,27 @@
               <div id="visitFeedback" class="reserve-feedback" role="status"></div>
             </form>
           </div>
+        </div>
+
+        <div class="outlet-map-card">
+          <div class="outlet-map-header">
+            <div>
+              <strong>Peta Lokasi Outlet</strong>
+              <span id="outletMapAddressLabel">Jl. Senopati No. 45, Jakarta Selatan</span>
+            </div>
+            <a id="outletMapLink" href="https://www.google.com/maps/search/?api=1&query=Jl.+Senopati+No.+45,+Jakarta+Selatan" target="_blank" rel="noopener noreferrer" class="outlet-map-dir">
+              Petunjuk Arah &rarr;
+            </a>
+          </div>
+          <iframe
+            id="outletMapFrame"
+            class="outlet-map-frame"
+            title="Peta Lokasi Outlet Kopi Nusantara"
+            src="https://maps.google.com/maps?q=Jl.%20Senopati%20No.%2045,%20Jakarta%20Selatan&t=&z=16&ie=UTF8&iwloc=&output=embed"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen
+          ></iframe>
         </div>
       </div>
     </section>

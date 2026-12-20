@@ -22,6 +22,7 @@ $sql = "
         k.nama_kategori,
         p.nama_produk,
         p.harga,
+        p.harga_asli,
         p.status,
         p.catatan,
         p.gambar,
@@ -31,7 +32,7 @@ $sql = "
     INNER JOIN kategori k ON k.id_kategori = p.id_kategori
     LEFT JOIN resep r ON r.id_produk = p.id_produk
     LEFT JOIN bahan_baku b ON b.id_bahan = r.id_bahan
-    GROUP BY p.id_produk, p.id_kategori, k.nama_kategori, p.nama_produk, p.harga, p.status, p.catatan, p.gambar
+    GROUP BY p.id_produk, p.id_kategori, k.nama_kategori, p.nama_produk, p.harga, p.harga_asli, p.status, p.catatan, p.gambar
     ORDER BY p.id_produk ASC
 ";
 
@@ -58,11 +59,19 @@ foreach ($rows as $row) {
         $notes = 'Racikan segar ' . $row['nama_kategori'] . ' pilihan Kopi Nusantara.';
     }
 
+    $price = (int) $row['harga'];
+    $origPrice = $row['harga_asli'] !== null ? (int) $row['harga_asli'] : null;
+    $discountPercent = ($origPrice !== null && $origPrice > $price)
+        ? (int) round((($origPrice - $price) / $origPrice) * 100)
+        : 0;
+
     $menus[] = [
         'id' => (int) $row['id_produk'],
         'name' => $row['nama_produk'],
         'category' => $row['nama_kategori'],
-        'price' => (int) $row['harga'],
+        'price' => $price,
+        'originalPrice' => $origPrice,
+        'discountPercent' => $discountPercent,
         'status' => $statusText,
         'statusClass' => $statusClass,
         'image' => resolveProductImage($row['gambar'], $row['nama_produk'], $row['nama_kategori']),

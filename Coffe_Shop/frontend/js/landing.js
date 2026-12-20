@@ -1,5 +1,5 @@
 // Ganti nomor WhatsApp berikut dengan nomor resmi outlet (format internasional tanpa + atau 0 di depan)
-const WHATSAPP_NUMBER = "6281234567890";
+const WHATSAPP_NUMBER = "628871551476";
 
 const FALLBACK_MENUS = [
   {
@@ -107,6 +107,22 @@ function renderCategoryTabs(categories) {
   });
 }
 
+function renderPriceBlock(item) {
+  if (item.originalPrice && item.originalPrice > item.price) {
+    const pct = item.discountPercent || Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100);
+    return `
+      <div class="product-price-wrap">
+        <div class="product-price-old-row">
+          <span class="product-price-old">${formatRupiah(item.originalPrice)}</span>
+          <span class="product-discount-pill">-${pct}%</span>
+        </div>
+        <span class="product-price">${formatRupiah(item.price)}</span>
+      </div>
+    `;
+  }
+  return `<span class="product-price">${formatRupiah(item.price)}</span>`;
+}
+
 function renderMenuGrid(category = "Semua") {
   const grid = document.getElementById("landingMenuGrid");
   if (!grid) return;
@@ -140,7 +156,7 @@ function renderMenuGrid(category = "Semua") {
             <p>${escapeHtml(item.notes)}</p>
           </div>
           <div class="product-footer">
-            <span class="product-price">${formatRupiah(item.price)}</span>
+            ${renderPriceBlock(item)}
             ${
               item.statusClass === "soldout"
                 ? `<button type="button" class="product-action" disabled style="opacity:0.5;cursor:not-allowed;">Stok Habis</button>`
@@ -164,6 +180,24 @@ async function loadPublicCatalog() {
     if (!res.ok) return;
     const data = await res.json();
     if (!data || !data.success) return;
+
+    if (data.store) {
+      const address = data.store.address || "Jl. Senopati No. 45, Jakarta Selatan";
+      const openHours = data.store.openHours || "08:00 - 22:00 WIB";
+      const openHoursEl = document.getElementById("outletOpenHoursText");
+      const mapLabelEl = document.getElementById("outletMapAddressLabel");
+      const mapFrameEl = document.getElementById("outletMapFrame");
+      const mapLinkEl = document.getElementById("outletMapLink");
+      const mapBtnEl = document.getElementById("outletMapBtn");
+      const encodedAddr = encodeURIComponent(address);
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodedAddr}`;
+
+      if (openHoursEl) openHoursEl.textContent = openHours;
+      if (mapLabelEl) mapLabelEl.textContent = address;
+      if (mapFrameEl) mapFrameEl.src = `https://maps.google.com/maps?q=${encodedAddr}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+      if (mapLinkEl) mapLinkEl.href = mapsUrl;
+      if (mapBtnEl) mapBtnEl.href = mapsUrl;
+    }
 
     if (Array.isArray(data.menus)) {
       landingMenus = data.menus;
@@ -241,7 +275,13 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("modalMenuImg").alt = item.name;
       document.getElementById("modalMenuCategory").textContent = item.category;
       document.getElementById("orderModalTitle").textContent = item.name;
-      document.getElementById("modalMenuPrice").textContent = formatRupiah(item.price);
+      const modalPriceEl = document.getElementById("modalMenuPrice");
+      if (item.originalPrice && item.originalPrice > item.price) {
+        const pct = item.discountPercent || Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100);
+        modalPriceEl.innerHTML = `<span class="product-price-old">${formatRupiah(item.originalPrice)}</span> ${formatRupiah(item.price)} <span class="product-discount-pill">-${pct}%</span>`;
+      } else {
+        modalPriceEl.textContent = formatRupiah(item.price);
+      }
       orderQtyInput.value = "1";
       updateModalTotal();
 
